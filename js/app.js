@@ -175,7 +175,18 @@ VIEW_LOADERS.dashboard = async function () {
   }).sort((a, b) => a.vencimiento.localeCompare(b.vencimiento));
 
   const esAdmin = App.user.rol === 'admin';
-  $('#dash-cards').innerHTML = `
+
+  // Alerta de respaldo: nunca realizado o con más de 7 días
+  const ultimoRespaldo = localStorage.getItem('pos_ultimo_respaldo');
+  const diasSinRespaldo = ultimoRespaldo
+    ? Math.floor((Date.now() - new Date(ultimoRespaldo)) / 86400000)
+    : null;
+  const alertaRespaldo = (esAdmin && (diasSinRespaldo === null || diasSinRespaldo >= 7))
+    ? `<div class="card c-danger"><div class="card-label">⚠️ Copia de seguridad</div>
+         <div class="card-value" style="font-size:1em">${diasSinRespaldo === null ? 'Nunca ha exportado un respaldo' : `Hace ${diasSinRespaldo} días`}. Vaya a Configuración → Exportar respaldo.</div></div>`
+    : '';
+
+  $('#dash-cards').innerHTML = `${alertaRespaldo}
     <div class="card c-ok"><div class="card-label">Ventas de hoy</div><div class="card-value">${money(totalHoy)}</div></div>
     <div class="card"><div class="card-label"># Ventas hoy</div><div class="card-value">${ventasHoy.length}</div></div>
     ${esAdmin ? `<div class="card c-ok"><div class="card-label">Ganancia de hoy</div><div class="card-value">${money(gananciaHoy)}</div></div>` : ''}
@@ -198,6 +209,10 @@ VIEW_LOADERS.dashboard = async function () {
 (async function init() {
   await DB.open();
   await seedAdmin();
+  // Solicitar almacenamiento persistente para que el navegador no borre los datos
+  if (navigator.storage && navigator.storage.persist) {
+    try { await navigator.storage.persist(); } catch { /* no soportado */ }
+  }
   const saved = sessionStorage.getItem('pos_user');
   if (saved) {
     App.user = JSON.parse(saved);

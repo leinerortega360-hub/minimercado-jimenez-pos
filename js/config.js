@@ -101,6 +101,7 @@ $('#btn-backup').addEventListener('click', async () => {
   a.download = `respaldo_minimercado_${hoyISO()}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+  localStorage.setItem('pos_ultimo_respaldo', new Date().toISOString());
   toast('Respaldo exportado ✅');
 });
 
