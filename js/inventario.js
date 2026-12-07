@@ -17,7 +17,7 @@ function renderInventario() {
     const est = estadoProducto(p);
     return `<tr>
       <td>${esc(p.codigo || '—')}</td>
-      <td><b>${esc(p.nombre)}</b></td>
+      <td class="td-prod">${p.foto ? `<img class="inv-thumb" src="${p.foto}" alt="">` : '<span class="inv-thumb inv-thumb-ph">🛒</span>'}<b>${esc(p.nombre)}</b></td>
       <td>${esc(p.categoria || '—')}</td>
       ${esAdmin ? `<td>${money(p.precioCompra)}</td>` : ''}
       <td>${money(p.precioVenta)}</td>
@@ -53,6 +53,7 @@ $('#inv-tbody').addEventListener('click', async (e) => {
 });
 
 function formProducto(p) {
+  let fotoActual = p?.foto || null;
   openModal(p ? 'Editar producto' : 'Nuevo producto', `
     <form id="prod-form" class="form-grid">
       <label>Código de barras (opcional)
@@ -91,6 +92,10 @@ function formProducto(p) {
       <label>Fecha de vencimiento (opcional)
         <input type="date" id="pf-vence" value="${p?.vencimiento || ''}">
       </label>
+      <label>Foto (opcional)
+        <input type="file" id="pf-foto" accept="image/*">
+      </label>
+      <div id="pf-foto-preview" class="pf-preview"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="pf-cancel">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
@@ -98,6 +103,27 @@ function formProducto(p) {
     </form>`);
 
   $('#pf-cancel').onclick = closeModal;
+
+  function renderPreviewFoto() {
+    $('#pf-foto-preview').innerHTML = fotoActual
+      ? `<img src="${fotoActual}" alt="Foto del producto"> <button type="button" class="btn btn-sm btn-outline" id="pf-quitar-foto">Quitar foto</button>`
+      : '';
+    const btn = $('#pf-quitar-foto');
+    if (btn) btn.onclick = () => { fotoActual = null; $('#pf-foto').value = ''; renderPreviewFoto(); };
+  }
+  renderPreviewFoto();
+
+  $('#pf-foto').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      fotoActual = await redimensionarImagen(file, 300);
+      renderPreviewFoto();
+    } catch {
+      toast('No se pudo leer la imagen', true);
+    }
+  });
+
   $('#prod-form').onsubmit = async (e) => {
     e.preventDefault();
     const obj = {
@@ -110,6 +136,7 @@ function formProducto(p) {
       stock: Number($('#pf-stock').value) || 0,
       stockMin: Number($('#pf-stockmin').value) || 0,
       vencimiento: $('#pf-vence').value || null,
+      foto: fotoActual,
     };
     if (!obj.nombre) return;
     if (p) { obj.id = p.id; await DB.put('productos', obj); toast('Producto actualizado'); }

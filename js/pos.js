@@ -19,6 +19,7 @@ function renderResultados(filtro) {
   $('#pos-results').innerHTML = lista.length
     ? lista.map(p => `
         <div class="prod-card ${p.stock <= 0 ? 'out' : ''}" data-id="${p.id}">
+          ${p.foto ? `<img class="p-img" src="${p.foto}" alt="">` : '<div class="p-img p-img-ph">🛒</div>'}
           <div class="p-name">${esc(p.nombre)}</div>
           <div class="p-price">${money(p.precioVenta)}</div>
           <div class="p-stock">Stock: ${p.stock}${p.codigo ? ' · ' + esc(p.codigo) : ''}</div>
