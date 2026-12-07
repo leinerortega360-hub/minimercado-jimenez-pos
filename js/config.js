@@ -78,6 +78,20 @@ function formUsuario(u) {
   $('#uf-username').focus();
 }
 
+/* ---------- Catálogo de productos colombianos ---------- */
+$('#btn-catalogo').addEventListener('click', async () => {
+  const existentes = await DB.getAll('productos');
+  const nombres = new Set(existentes.map(p => p.nombre.toLowerCase()));
+  const codigos = new Set(existentes.map(p => p.codigo).filter(Boolean));
+  const nuevos = CATALOGO_CO.filter(c => !nombres.has(c.nombre.toLowerCase()) && !codigos.has(c.codigo));
+  if (!nuevos.length) { toast('El catálogo ya está cargado', true); return; }
+  if (!(await confirmar(`Se agregarán ${nuevos.length} productos con stock 0 y precios aproximados. Luego debe ajustar el stock real de cada uno. ¿Continuar?`))) return;
+  for (const c of nuevos) {
+    await DB.add('productos', { ...c, stock: 0, stockMin: 5, vencimiento: null, proveedorId: null });
+  }
+  toast(`✅ ${nuevos.length} productos agregados al inventario`);
+});
+
 /* ---------- Respaldos ---------- */
 $('#btn-backup').addEventListener('click', async () => {
   const data = await DB.exportAll();
